@@ -78,7 +78,16 @@ const update = async (req, res, next) => {
     const userId = req.jwtDecoded._id
     const updatedUser = await userService.update(userId, req.body)
     res.status(StatusCodes.OK).json(updatedUser)
-  } catch (error) { next(error) }
+  } catch (error) {
+    next(error)
+  }
 }
 
-export const userController = { createNew, verifyAccount, login, logout, refreshToken, update }
+export const userController = {
+  createNew,
+  verifyAccount,
+  login,
+  logout,
+  refreshToken,
+  update
+}

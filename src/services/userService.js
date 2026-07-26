@@ -7,6 +7,7 @@ import { pickUser } from '~/utils/formatters'
 import { MailerSendProvider } from '~/providers/MailerSendProvider'
 import { env } from '~/config/environment'
 import { JwtProvider } from '~/providers/JwtProvider'
+import { pick } from 'lodash'
 
 const createNew = async (reqBody) => {
   try {
@@ -138,4 +139,33 @@ const refreshToken = (clientRefreshToken) => {
   }
 }
 
-export const userService = { createNew, verifyAccount, login, refreshToken }
+const update = async (userId, reqBody) => {
+  try {
+    const exitsUser = await userModel.findOnebyId(userId)
+    if (!exitsUser) {
+      throw new ApiError(StatusCodes.NOT_FOUND, 'Account not found!')
+    }
+
+    // khởi tạo kết quả updated User
+    let updatedUser = {}
+    // Trường hợp cập nhật mật khẩu
+    if (reqBody?.current_password && reqBody?.new_password) {
+      // kiểm tra mật khẩu hiện tại có đúng hay không
+      if (!bcryptjs.compareSync(reqBody.current_password, exitsUser.password)) {
+        throw new ApiError(StatusCodes.NOT_ACCEPTABLE, 'Your current password is incorect!')
+      }
+      // Nếu như current password đúng thì hash một mật khẩu mới vào db
+      updatedUser = await userModel.update(userId, {
+        password: bcryptjs.hashSync(reqBody.new_password, 8)
+      })
+    } else {
+      updatedUser = await userModel.update(userId, reqBody)
+      // Trường hợp update các thông tin khác ngoài mật khẩu
+    }
+    return pickUser(updatedUser)
+  } catch (error) {
+    throw error
+  }
+}
+
+export const userService = { createNew, verifyAccount, login, refreshToken, update }

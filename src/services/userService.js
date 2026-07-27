@@ -7,7 +7,7 @@ import { pickUser } from '~/utils/formatters'
 import { MailerSendProvider } from '~/providers/MailerSendProvider'
 import { env } from '~/config/environment'
 import { JwtProvider } from '~/providers/JwtProvider'
-import { pick } from 'lodash'
+import { CloudinaryProvider } from '~/providers/CloudinaryProvider'
 
 const createNew = async (reqBody) => {
   try {
@@ -139,7 +139,7 @@ const refreshToken = (clientRefreshToken) => {
   }
 }
 
-const update = async (userId, reqBody) => {
+const update = async (userId, reqBody, userAvatarFile) => {
   try {
     const exitsUser = await userModel.findOnebyId(userId)
     if (!exitsUser) {
@@ -152,12 +152,23 @@ const update = async (userId, reqBody) => {
     if (reqBody?.current_password && reqBody?.new_password) {
       // kiểm tra mật khẩu hiện tại có đúng hay không
       if (!bcryptjs.compareSync(reqBody.current_password, exitsUser.password)) {
-        throw new ApiError(StatusCodes.NOT_ACCEPTABLE, 'Your current password is incorect!')
+        throw new ApiError(
+          StatusCodes.NOT_ACCEPTABLE,
+          'Your current password is incorect!'
+        )
       }
       // Nếu như current password đúng thì hash một mật khẩu mới vào db
       updatedUser = await userModel.update(userId, {
         password: bcryptjs.hashSync(reqBody.new_password, 8)
       })
+    } else if (userAvatarFile) {
+      // Trường hợp update file lên cloud Storage
+      const updateResult = await CloudinaryProvider.streamUpload(userAvatarFile.buffer, 'users')
+      // lưu lại đường dẫn file ảnh vào trong DB
+      updatedUser = await userModel.update(userId, {
+        avatar: updateResult.secure_url
+      })
+      // Trường hợp update các thông tin khác ngoài mật khẩu
     } else {
       updatedUser = await userModel.update(userId, reqBody)
       // Trường hợp update các thông tin khác ngoài mật khẩu
@@ -168,4 +179,10 @@ const update = async (userId, reqBody) => {
   }
 }
 
-export const userService = { createNew, verifyAccount, login, refreshToken, update }
+export const userService = {
+  createNew,
+  verifyAccount,
+  login,
+  refreshToken,
+  update
+}

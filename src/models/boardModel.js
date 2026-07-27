@@ -5,6 +5,7 @@ import { BOARD_TYPE } from '~/utils/constants'
 import { columnModel } from '~/models/columnModel'
 import { cardModel } from '~/models/cardModel'
 import { ObjectId } from 'mongodb'
+import { pagingSkipValue } from '~/utils/algorithms'
 
 const BOARD_COLLECTION_NAME = 'boards'
 const BOARD_COLLECTION_CHEMA = Joi.object({
@@ -16,6 +17,15 @@ const BOARD_COLLECTION_CHEMA = Joi.object({
   columnOrderIds: Joi.array()
     .items(Joi.string().pattern(OBJECT_ID_RULE).message(OBJECT_ID_RULE_MESSAGE))
     .default([]),
+  // Admin của board
+  ownerIds: Joi.array()
+    .items(Joi.string().pattern(OBJECT_ID_RULE).message(OBJECT_ID_RULE_MESSAGE))
+    .default([]),
+  // thành viên của board
+  memberIds: Joi.array()
+    .items(Joi.string().pattern(OBJECT_ID_RULE).message(OBJECT_ID_RULE_MESSAGE))
+    .default([]),
+
   createdAt: Joi.date().timestamp('javascript').default(Date.now),
   updatedAt: Joi.date().timestamp('javascript').default(null),
   _destroy: Joi.boolean().default(false)
@@ -47,7 +57,9 @@ const update = async (boardId, updateData) => {
   })
   try {
     if (updateData.columnOrderIds) {
-      updateData.columnOrderIds = updateData.columnOrderIds.map(_id => new ObjectId(_id))
+      updateData.columnOrderIds = updateData.columnOrderIds.map(
+        (_id) => new ObjectId(_id)
+      )
     }
     const updateBoard = await GET_DB()
       .collection(BOARD_COLLECTION_NAME)
@@ -57,6 +69,54 @@ const update = async (boardId, updateData) => {
         { returnDocument: 'after' }
       )
     return updateBoard
+  } catch (error) {
+    throw new Error(error)
+  }
+}
+
+const getBoards = async (userId, page, itemsPerPage) => {
+  try {
+    const queryConditions = [
+      // Điều kiện 01: Board chưa bị xóa
+      { _destroy: false },
+      // Điều kiện 02: userId khi thực hiện request này phải thuộc 1 trong 2 mảng ownerIds hoặc
+      // memberIds, sử dụng toán tử $all của mongodb
+      {
+        $or: [
+          { ownerIds: { $all: [new ObjectId(userId)] } },
+          { memberIds: { $all: [new ObjectId(userId)] } }
+        ]
+      }
+    ]
+    const query = await GET_DB()
+      .collection(BOARD_COLLECTION_NAME)
+      .aggregate(
+        [
+          { $match: { $and: queryConditions } },
+          // sort title board theo A - Z ( mặc định theo mã ascii)
+          { $sort: { title: 1 } },
+          // $facet để xử lý nhiều luồng trong 1 query
+          {
+            $facet: {
+              // luồng 1: query boards
+              queryBoards: [
+                { $skip: pagingSkipValue(page, itemsPerPage) }, // bỏ qua số lượng bản ghi của page trước đó
+                { $limit: itemsPerPage } // giới hạn tối đa số lượng bản ghi trả về trên 1 page
+              ],
+              // luồng 2L query đến tổng tất cả số lượng bản ghi board trong db trả về vào biến countedAllBoards
+              queryTotalBoar: [{ $count: 'countedAllBoards' }]
+            }
+          }
+        ],
+        { collation: { locale: 'en', numericOrdering: true } }
+      )
+      .toArray() // collation để sort không phân biệt chữ hoa chữ thường
+    // console.log('query', query)
+    const res = query[0]
+    return {
+      boards: res.queryBoards,
+      totalBoards: res.queryTotalBoar[0]?.countedAllBoards || 0
+    }
   } catch (error) {
     throw new Error(error)
   }
@@ -144,6 +204,7 @@ export const boardModel = {
   BOARD_COLLECTION_CHEMA,
   createNew,
   update,
+  getBoards,
   findOnebyId,
   getDetails,
   pushColumnOrderIds,

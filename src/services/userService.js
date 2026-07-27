@@ -8,6 +8,7 @@ import { MailerSendProvider } from '~/providers/MailerSendProvider'
 import { env } from '~/config/environment'
 import { JwtProvider } from '~/providers/JwtProvider'
 import { CloudinaryProvider } from '~/providers/CloudinaryProvider'
+import { WHITELIST_DOMAINS } from '~/utils/constants'
 
 const createNew = async (reqBody) => {
   try {
@@ -27,7 +28,7 @@ const createNew = async (reqBody) => {
     })
     const getNewUser = await userModel.findOnebyId(createdUser.insertedId)
     // gửi email để cho người dùng xác thực
-    const verificatonLink = `http://localhost:5173/account/verification?email=${getNewUser.email}&token=${getNewUser.verifyToken}`
+    const verificatonLink = `${WHITELIST_DOMAINS[0]}/account/verification?email=${getNewUser.email}&token=${getNewUser.verifyToken}`
     const customSubject =
       'Create account successfully: Please verify email before using our services'
     const htmlContent = `

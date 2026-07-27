@@ -1,6 +1,7 @@
 import { StatusCodes } from 'http-status-codes'
 import { boardService } from '~/services/boardService'
 import { ObjectId } from 'mongodb'
+
 const createNew = async (req, res, next) => {
   try {
     const createdBoard = await boardService.createNew(req.body)
@@ -39,9 +40,23 @@ const moveCardToDifferentColumn = async (req, res, next) => {
   }
 }
 
+const getBoards = async (req, res, next) => {
+  try {
+    const userId = req.jwtDecoded._id
+    // page và itemsPerPage được truyền vào qua query url từ phía FE nên BE nên sẽ lấy thông qua req.query
+    const { page, itemsPerPage } = req.query
+    const results = await boardService.getBoards(userId, page, itemsPerPage)
+
+    res.status(StatusCodes.OK).json(results)
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const boardController = {
   createNew,
   update,
   getDetails,
+  getBoards,
   moveCardToDifferentColumn
 }

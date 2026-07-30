@@ -8,7 +8,7 @@ import { MailerSendProvider } from '~/providers/MailerSendProvider'
 import { env } from '~/config/environment'
 import { JwtProvider } from '~/providers/JwtProvider'
 import { CloudinaryProvider } from '~/providers/CloudinaryProvider'
-import { WHITELIST_DOMAINS } from '~/utils/constants'
+// import { WHITELIST_DOMAINS } from '~/utils/constants'
 
 const createNew = async (reqBody) => {
   try {
@@ -165,10 +165,10 @@ const update = async (userId, reqBody, userAvatarFile) => {
       })
     } else if (userAvatarFile) {
       // Trường hợp update file lên cloud Storage
-      const updateResult = await CloudinaryProvider.streamUpload(userAvatarFile.buffer, 'users')
+      const uploadResult = await CloudinaryProvider.streamUpload(userAvatarFile.buffer, 'users')
       // lưu lại đường dẫn file ảnh vào trong DB
       updatedUser = await userModel.update(userId, {
-        avatar: updateResult.secure_url
+        avatar: uploadResult.secure_url
       })
       // Trường hợp update các thông tin khác ngoài mật khẩu
     } else {

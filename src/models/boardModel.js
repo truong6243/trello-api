@@ -4,6 +4,7 @@ import { GET_DB } from '~/config/mongodb'
 import { BOARD_TYPE } from '~/utils/constants'
 import { columnModel } from '~/models/columnModel'
 import { cardModel } from '~/models/cardModel'
+import { userModel } from '~/models/userModel'
 import { ObjectId } from 'mongodb'
 import { pagingSkipValue } from '~/utils/algorithms'
 
@@ -171,6 +172,28 @@ const getDetails = async (userId, boardId) => {
             localField: '_id',
             foreignField: 'boardId',
             as: 'cards'
+          }
+        },
+        {
+          $lookup: {
+            from: userModel.USER_COLLECTION_NAME,
+            localField: 'ownerIds',
+            foreignField: '_id',
+            as: 'owners',
+            // pipeline trong lookup là để xử lý một hoặc nhiều luồng cần thiết
+            // $project là để chỉ định vài field không muốn lấy về bằng cách chỉ định bằng 0
+            pipeline: [{ $project: { password: 0, verifyToken: 0 } }]
+          }
+        },
+        {
+          $lookup: {
+            from: userModel.USER_COLLECTION_NAME,
+            localField: 'memberIds',
+            foreignField: '_id',
+            as: 'members',
+            // pipeline trong lookup là để xử lý một hoặc nhiều luồng cần thiết
+            // $project là để chỉ định vài field không muốn lấy về bằng cách chỉ định bằng 0
+            pipeline: [{ $project: { password: 0, verifyToken: 0 } }]
           }
         }
       ])

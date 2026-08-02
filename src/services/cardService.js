@@ -18,16 +18,14 @@ const createNew = async (reqBody) => {
   }
 }
 
-const update = async (cardId, reqBody, cardCoverFile) => {
+const update = async (cardId, userInfo, reqBody, cardCoverFile) => {
   try {
     let updatedCard = {}
     const updateData = {
       ...reqBody,
       updatedAt: Date.now()
     }
-    if (!cardCoverFile) {
-      updatedCard = await cardModel.update(cardId, updateData)
-    } else {
+    if (cardCoverFile) {
       const uploadResult = await CloudinaryProvider.streamUpload(
         cardCoverFile.buffer,
         'card-covers'
@@ -36,6 +34,17 @@ const update = async (cardId, reqBody, cardCoverFile) => {
         cover: uploadResult.secure_url,
         updatedAt: Date.now()
       })
+    } else if (updateData.commentToAdd) {
+      // tạo dữ liệu để thêm vào db, cần bổ sung thêm những file cần thiết
+      const commentData = {
+        ...updateData.commentToAdd,
+        commentedAt: Date.now(),
+        userId: userInfo._id,
+        userEmail: userInfo.email
+      }
+      updatedCard = await cardModel.unShiftNewComment(cardId, commentData)
+    } else {
+      updatedCard = await cardModel.update(cardId, updateData)
     }
     return updatedCard
   } catch (error) {

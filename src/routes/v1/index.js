@@ -4,6 +4,7 @@ import { boardRoute } from './boardRoutes'
 import { columnRoute } from '~/routes/v1/columnRoutes'
 import { cardRoute } from '~/routes/v1/cardRoutes'
 import { userRoute } from '~/routes/v1/userRouters'
+import { invitationRoute } from '~/routes/v1/invitationRoute'
 
 const Router = express.Router()
 
@@ -21,5 +22,8 @@ Router.use('/cards', cardRoute)
 
 // User API
 Router.use('/users', userRoute)
+
+// Invitation API
+Router.use('/invitations', invitationRoute)
 
 export const APIs_V1 = Router

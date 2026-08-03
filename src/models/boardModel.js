@@ -127,10 +127,10 @@ const getBoards = async (userId, page, itemsPerPage) => {
   }
 }
 
-const findOnebyId = async (id) => {
+const findOnebyId = async (boardId) => {
   try {
     const result = await GET_DB().collection(BOARD_COLLECTION_NAME).findOne({
-      _id: id // _id ở đây là ObjectId, nếu không phải (kể cả là strring) thì sẽ là null
+      _id: new ObjectId(boardId) // _id ở đây là ObjectId, nếu không phải (kể cả là strring) thì sẽ là null
     })
     return result
   } catch (error) {

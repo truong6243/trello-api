@@ -48,5 +48,21 @@ const createNewBoardInvitation = async (inviterId, reqBody) => {
     throw error
   }
 }
+// lấy ra toàn bộ thông báo của user
+const getInvitations = async (userId) => {
+  try {
+    const getInvitations = await invitationModel.findByUser(userId)
+    // vì inviter, invitee đang là giá trị mảng 1 phần tử lên ta biến đổi thành object để trả về cho FE
+    const resInvitation = getInvitations.map((item) => ({
+      ...item,
+      inviter: item.inviter[0] || {},
+      invitee: item.invitee[0] || {},
+      board: item.board[0] || {}
+    }))
+    return resInvitation
+  } catch (error) {
+    throw error
+  }
+}
 
-export const invitationService = { createNewBoardInvitation }
+export const invitationService = { createNewBoardInvitation, getInvitations }

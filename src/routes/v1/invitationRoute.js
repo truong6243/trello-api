@@ -10,6 +10,11 @@ Router.route('/board').post(
   invitationValidation.createNewBoardInvitation,
   invitationController.createNewBoardInvitation
 )
+// get invitations by user
+Router.route('/').get(
+  authMiddleware.isAuthorized,
+  invitationController.getInvitations
+)
 
 
 export const invitationRoute = Router

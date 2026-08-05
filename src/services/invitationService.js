@@ -65,4 +65,49 @@ const getInvitations = async (userId) => {
   }
 }
 
-export const invitationService = { createNewBoardInvitation, getInvitations }
+const updateBoardInvitation = async (userId, invitationId, status) => {
+  try {
+    // tìm bản ghi invitation trong model
+    const getInvitation = await invitationModel.findOnebyId(invitationId)
+    if (!getInvitation)
+      throw new ApiError(StatusCodes.NOT_FOUND, 'Invitation not found!')
+    // sau khi có thông tin của invitation thì lấy thông tin của board
+    const boardId = getInvitation.boardInvitation.boardId
+    const getBoard = await boardModel.findOnebyId(boardId)
+    if (!getBoard) throw new ApiError(StatusCodes.NOT_FOUND, 'Board not found!')
+    // kiểm tra nếu status là accepted join board mà invitee đã là owner hoặc member thì trả về thông báo lỗi
+    // 2 mảng ownerIds và memberIds các phần tử đang là ObjectId nên chuyển về string để check lại
+    const boardOwnerandMemberIds = [
+      ...getBoard.ownerIds,
+      ...getBoard.memberIds
+    ].toString()
+    if (
+      status === BOARD_INVITATION_STATUS.ACCEPTED &&
+      boardOwnerandMemberIds.includes(userId)
+    ) {
+      throw new ApiError(StatusCodes.NOT_ACCEPTABLE, 'You are already a member of this board!')
+    }
+    // tạo dữ liệu để update invitation
+    const updateData = {
+      boardInvitation: {
+        ...getInvitation.boardInvitation,
+        status
+      }
+    }
+    // bước 1: cập nhật status trong bản ghi invitation
+    const updatedInvitation = await invitationModel.update(invitationId, updateData)
+    // bước 2: nếu trường accept một lời mời thành công thì phải thêm thông tin của user vào bản ghi memberIds trong collection board
+    if (updatedInvitation.boardInvitation.status === BOARD_INVITATION_STATUS.ACCEPTED) {
+      await boardModel.pushMemberIds(boardId, userId)
+    }
+    return updatedInvitation
+  } catch (error) {
+    throw error
+  }
+}
+
+export const invitationService = {
+  createNewBoardInvitation,
+  getInvitations,
+  updateBoardInvitation
+}

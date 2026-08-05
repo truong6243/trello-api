@@ -129,9 +129,11 @@ const getBoards = async (userId, page, itemsPerPage) => {
 
 const findOnebyId = async (boardId) => {
   try {
-    const result = await GET_DB().collection(BOARD_COLLECTION_NAME).findOne({
-      _id: new ObjectId(boardId) // _id ở đây là ObjectId, nếu không phải (kể cả là strring) thì sẽ là null
-    })
+    const result = await GET_DB()
+      .collection(BOARD_COLLECTION_NAME)
+      .findOne({
+        _id: new ObjectId(boardId) // _id ở đây là ObjectId, nếu không phải (kể cả là strring) thì sẽ là null
+      })
     return result
   } catch (error) {
     throw new Error(error)
@@ -219,6 +221,20 @@ const pushColumnOrderIds = async (column) => {
     throw new Error(error)
   }
 }
+const pushMemberIds = async (boardId, userId) => {
+  try {
+    const result = await GET_DB()
+      .collection(BOARD_COLLECTION_NAME)
+      .findOneAndUpdate(
+        { _id: new ObjectId(boardId) },
+        { $push: { memberIds: new ObjectId(userId) } },
+        { returnDocument: 'after' }
+      )
+    return result
+  } catch (error) {
+    throw new Error(error)
+  }
+}
 
 const pullColumnOrderIds = async (column) => {
   try {
@@ -243,5 +259,6 @@ export const boardModel = {
   findOnebyId,
   getDetails,
   pushColumnOrderIds,
+  pushMemberIds,
   pullColumnOrderIds
 }

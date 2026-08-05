@@ -8,12 +8,15 @@ import { CONNECT_DB } from '~/config/mongodb'
 import { APIs_V1 } from './routes/v1'
 import { errorHandlingMiddleware } from './middlewares/errorHandlingMiddleware'
 import cookieParser from 'cookie-parser'
+import http from 'http'
+import socketIo from 'socket.io'
+import { inviteUserToBoardSocket } from '~/sockets/inviteUserToBoardSocket'
 
 const START_SERVER = () => {
   const app = express()
 
   // Fix cache from disk của expressjs
-  app.use( (req, res, next) => {
+  app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store')
     next()
   })
@@ -28,16 +31,27 @@ const START_SERVER = () => {
   app.use(express.json())
 
   app.use('/v1', APIs_V1)
+
   //middleware xử lý lỗi tập trung
   app.use(errorHandlingMiddleware)
+
+  // tạo một server mới bọc app của express để làm real-time với socket.io
+  const server = http.createServer(app)
+  // khởi tạo biến io với server và cors
+  const io = new socketIo.Server(server, { cors: corsOptions })
+  io.on('connection', (socket) => {
+    // lắng nghe sự kiện client gửi lên
+    inviteUserToBoardSocket(socket)
+  })
+
+  //môi trường prod
   if (env.BUILD_MODE === 'production') {
-    app.listen(process.env.PORT, () => {
-      console.log(
-        `Hello ${env.AUTHOR}, I am running at :${process.env.PORT}/`
-      )
+    // dùng server.listen thay vì app.listen là vì server đã bao gồm express app và đã config socket.io
+    server.listen(process.env.PORT, () => {
+      console.log(`Hello ${env.AUTHOR}, I am running at :${process.env.PORT}/`)
     })
   } else {
-    app.listen(env.LOCAL_DEV_APP_PORT, env.LOCAL_DEV_APP_HOST, () => {
+    server.listen(env.LOCAL_DEV_APP_PORT, env.LOCAL_DEV_APP_HOST, () => {
       console.log(
         `Hello ${env.AUTHOR}, I am running at http://${env.LOCAL_DEV_APP_HOST}:${env.LOCAL_DEV_APP_PORT}/`
       )

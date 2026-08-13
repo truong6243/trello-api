@@ -79,7 +79,7 @@ const update = async (boardId, updateData) => {
   }
 }
 
-const getBoards = async (userId, page, itemsPerPage) => {
+const getBoards = async (userId, page, itemsPerPage, queryFilters) => {
   try {
     const queryConditions = [
       // Điều kiện 01: Board chưa bị xóa
@@ -93,6 +93,18 @@ const getBoards = async (userId, page, itemsPerPage) => {
         ]
       }
     ]
+    // xử lý query filter cho từng trường hoph hợp, ví dụ q[title] thì sẽ tìm kiếm title board, q[description] thì sẽ tìm kiếm description board
+    if (queryFilters) {
+      Object.keys(queryFilters).forEach((key) => {
+        // queryFilters[key] ví dụ queryFilters[title] nếu bên FE đẩy lên q[title]
+
+        // có phân biệt chữ hoa chữ thường
+        // queryConditions.push({ [key]: { $regex: queryFilters[key] } })
+        // không phân biệt chữ hoa chữ thường
+        queryConditions.push({ [key]: { $regex: new RegExp(queryFilters[key], 'i') } })
+
+      })
+    }
     const query = await GET_DB()
       .collection(BOARD_COLLECTION_NAME)
       .aggregate(

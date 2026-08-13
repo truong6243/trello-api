@@ -43,6 +43,9 @@ const update = async (cardId, userInfo, reqBody, cardCoverFile) => {
         userEmail: userInfo.email
       }
       updatedCard = await cardModel.unShiftNewComment(cardId, commentData)
+    } else if (updateData.incomingMemberInfo) {
+      // trường hợp add hoặc remove member
+      updatedCard = await cardModel.updateMembers(cardId, updateData.incomingMemberInfo)
     } else {
       updatedCard = await cardModel.update(cardId, updateData)
     }

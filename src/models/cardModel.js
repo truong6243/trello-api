@@ -6,6 +6,7 @@ import {
   EMAIL_RULE_MESSAGE
 } from '~/utils/validators'
 import { GET_DB } from '~/config/mongodb'
+import { CARD_MEMBER_ACTIONS } from '~/utils/constants'
 import { ObjectId } from 'mongodb'
 
 // Define Collection (name & schema)
@@ -24,12 +25,9 @@ const CARD_COLLECTION_SCHEMA = Joi.object({
   description: Joi.string().optional(),
 
   cover: Joi.string().default(null),
-  memberIds: Joi.array().items(
-    Joi.string()
-      .pattern(OBJECT_ID_RULE)
-      .message(OBJECT_ID_RULE_MESSAGE)
-      .default([])
-  ),
+  memberIds: Joi.array()
+    .items(Joi.string().pattern(OBJECT_ID_RULE).message(OBJECT_ID_RULE_MESSAGE))
+    .default([]),
   comments: Joi.array().items({
     userId: Joi.string()
       .pattern(OBJECT_ID_RULE)
@@ -116,6 +114,31 @@ const update = async (cardId, updateData) => {
   }
 }
 
+const updateMembers = async (cardId, incomingMemberInfo) => {
+  try {
+    let updateCondition = {}
+    if (incomingMemberInfo.action === CARD_MEMBER_ACTIONS.ADD) {
+      updateCondition = {
+        $push: { memberIds: new ObjectId(incomingMemberInfo.userId) }
+      }
+    }
+    if (incomingMemberInfo.action === CARD_MEMBER_ACTIONS.REMOVE) {
+      updateCondition = {
+        $pull: { memberIds: new ObjectId(incomingMemberInfo.userId) }
+      }
+    }
+
+    const result = await GET_DB()
+      .collection(CARD_COLLECTION_NAME)
+      .findOneAndUpdate({ _id: new ObjectId(cardId) }, updateCondition, {
+        returnDocument: 'after'
+      })
+    return result
+  } catch (error) {
+    throw new Error(error)
+  }
+}
+
 const unShiftNewComment = async (cardId, commentData) => {
   try {
     const result = await GET_DB()
@@ -138,6 +161,7 @@ export const cardModel = {
   createNew,
   findOnebyId,
   update,
+  updateMembers,
   unShiftNewComment,
   deleteManyByColumnId
 }
